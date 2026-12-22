@@ -14,7 +14,7 @@ jobs:
       - name: Imaj adini belirle
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/llm-container:v1" >> "$GITHUB_ENV"
       - name: Container imajini olustur
-        run: docker build -t "$IMAGE" ./llm-container
+        run: docker build -t "$IMAGE" ./llm-container/llm-container
       - name: Container'i calistir ve modele soru sor
         run: |
           docker run -d --name test -p 8080:8080 "$IMAGE"
