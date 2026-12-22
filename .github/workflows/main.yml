@@ -1,0 +1,30 @@
+name: Paketi olustur
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Imaj adini belirle
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/llm-container:v1" >> "$GITHUB_ENV"
+      - name: Container imajini olustur
+        run: docker build -t "$IMAGE" ./llm-container
+      - name: Container'i calistir ve modele soru sor
+        run: |
+          docker run -d --name test -p 8080:8080 "$IMAGE"
+          for i in $(seq 60); do curl -sf localhost:8080/health && break; sleep 2; done
+          curl -sf --max-time 280 localhost:8080/chat -d '{"messages":[{"role":"user","content":"Merhaba, kendini tek cumleyle tanit."}]}' | tee cevap.txt
+          docker logs test 2>&1 | tail -20
+          test -s cevap.txt
+      - name: GitHub paket deposuna yukle
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
